@@ -2979,8 +2979,13 @@ Diff Lv.${gs.diffLevel || 1} • Loop ${loopNum} • ${Math.floor(gs.progress)}%
       const ozTrapped = (gs.role==='ozzy' && gs.carrying==='enemy') || (gs.role==='cvs' && gs.carrying==='player');
       const shX = ozTrapped ? Math.sin(gs.time * 28) * 0.014 : 0;
       const shZ = ozTrapped ? Math.cos(gs.time * 24) * 0.014 : 0;
-      drawOzzy3D((gs.role==='ozzy'?p.x:gs.ozzy.x)+shX, gs.role==='ozzy'?plOzLift:aiOzLift, (gs.role==='ozzy'?p.z:gs.ozzy.z)+shZ,
-                 gs.role==='ozzy'?p.angle:gs.ozzy.angle, gs.role==='ozzy'?p.speed:gs.ozzy.speed,
+      const ozDrawX = (gs.role==='ozzy'?p.x:gs.ozzy.x) + shX;
+      const ozDrawZ = (gs.role==='ozzy'?p.z:gs.ozzy.z) + shZ;
+      const ozDrawAngle = ozTrapped
+        ? Math.atan2(cam.eye[2] - ozDrawZ, cam.eye[0] - ozDrawX)
+        : (gs.role==='ozzy'?p.angle:gs.ozzy.angle);
+      drawOzzy3D(ozDrawX, gs.role==='ozzy'?plOzLift:aiOzLift, ozDrawZ,
+                 ozDrawAngle, gs.role==='ozzy'?p.speed:gs.ozzy.speed,
                  gs.role==='ozzy'?p.hopY:gs.ozzy.hopY, gs.role==='ozzy'?p.vHop:gs.ozzy.vHop,
                  gs.role==='ozzy'?p.bobT:gs.ozzy.walkPhase, viewMode==='1p'&&gs.role==='ozzy'?0.0:ozAlpha);
       drawHuman3D(gs.john.x, 0, gs.john.z, gs.john.angle, gs.john.speed, gs.john.walkPhase, CFG_JOHN);
@@ -3017,7 +3022,7 @@ Diff Lv.${gs.diffLevel || 1} • Loop ${loopNum} • ${Math.floor(gs.progress)}%
         const dotFwd = fx * lx + fz * lz;
         const dotRight = fx * rx + fz * rz;
         let ozKey = 'ozzyFront';
-        if ((oz.faceTimer || 0) > 0 || dotFwd < -0.55) ozKey = 'ozzyFront';
+        if (gs.carrying === 'player' || (oz.faceTimer || 0) > 0 || dotFwd < -0.55) ozKey = 'ozzyFront';
         else if (dotFwd > 0.55) ozKey = 'ozzyBack';
         else if (dotRight >= 0) ozKey = 'ozzyRight';
         else ozKey = 'ozzyLeft';
@@ -3026,7 +3031,10 @@ Diff Lv.${gs.diffLevel || 1} • Loop ${loopNum} • ${Math.floor(gs.progress)}%
         photoList.push({ tex: glTex[ozKey] || glTex.ozzyFront, im: imgs[ozKey] || imgs.ozzyFront, x: oz.x + pShX, y: aiOzLift, z: oz.z + pShZ, h: 0.25, alpha: ozAlpha });
       }
       if (viewMode !== '1p') {
-        if (gs.role === 'ozzy') photoList.push({ tex: glTex.ozzyBack, im: imgs.ozzyBack, x: p.x, y: plOzLift, z: p.z, h: 0.26, alpha: ozAlpha });
+        if (gs.role === 'ozzy') {
+          const plOzKey = gs.carrying === 'enemy' ? 'ozzyFront' : 'ozzyBack';
+          photoList.push({ tex: glTex[plOzKey], im: imgs[plOzKey], x: p.x, y: plOzLift, z: p.z, h: 0.26, alpha: ozAlpha });
+        }
         else photoList.push({ tex: glTex.cvsBack, im: imgs.cvsBack, x: p.x, y: p.hopY*0.08, z: p.z, h: 0.76 });
       }
       photoList.sort((a,b) => Math.hypot(b.x-cam.eye[0], b.z-cam.eye[2]) - Math.hypot(a.x-cam.eye[0], a.z-cam.eye[2]));
