@@ -2058,8 +2058,11 @@
       sfx.sadSong();
       if (gs.role === 'ozzy') sayEvent('captured', true);
       else sayEvent('win', true);
-      // Losing resets endless difficulty loop back to 1!
+      // Losing/getting captured resets board progression back to Hamsterland (Stage 1)
       save.loop = 1;
+      save.cleared = {};
+      save.lastStage = 0;
+      selectedStage = 0;
     }
     persist();
     renderModalScene(won);
@@ -2069,9 +2072,11 @@
       ? (gs.role==='ozzy' ? (selectedStage===7 ? 'You Beat the Boss! Freed!' : `${gs.stage.name} Cleared!`) : 'Ozzy Caught!')
       : (gs.role==='ozzy' ? 'Back on the CVS Shelf!' : 'Ozzy Escaped!');
     const upLine = earnedUp > 0 ? ` • +${earnedUp} UP!` : '';
+    const resetNote = won ? '' : `
+Progress reset to ${STAGES[0].name} (check marks cleared)`;
     document.getElementById('modalStats').textContent =
       `Score: ${sc} • Best: ${save.best[key]} • Overall: ${save.totalBest}
-Diff Lv.${gs.diffLevel || 1} • Loop ${loopNum} • ${Math.floor(gs.progress)}%${upLine}`;
+Diff Lv.${gs.diffLevel || 1} • Loop ${loopNum} • ${Math.floor(gs.progress)}%${upLine}${resetNote}`;
     const bd = document.getElementById('modalBreakdown');
     if (bd && gs.stats) {
       const s = gs.stats;
@@ -2080,13 +2085,13 @@ Diff Lv.${gs.diffLevel || 1} • Loop ${loopNum} • ${Math.floor(gs.progress)}%
         : `<span>Ozzy Hits (${s.hits})</span><b>+${s.hits*120}</b><span>Helpers Frozen (${s.frozen})</span><b>+${s.frozen*150}</b><span>Pickups (${s.pickups})</span><b>+${s.pickups*100}</b><span>Stage Result</span><b>${won?'+500':'+0'}</b>`;
     }
     const pBtn = document.getElementById('modalPrimaryBtn');
+    pBtn.classList.remove('hidden');
     if (won) {
-      pBtn.classList.remove('hidden');
       pBtn.textContent = selectedStage < 7
         ? `➡️ Next: ${STAGES[selectedStage+1].name} (Diff Lv.${(gs.diffLevel||1)+1})`
-        : `🔥 Loop ${loopNum + 1}: Stage 1 (Diff Lv.${(gs.diffLevel||1)+1}!)`;
+        : `🔥 Loop ${loopNum + 1}: ${STAGES[0].name} (Diff Lv.${(gs.diffLevel||1)+1}!)`;
     } else {
-      pBtn.classList.add('hidden');
+      pBtn.textContent = `🔁 Play Again: ${STAGES[0].name}`;
     }
     refreshModalUpgBtn();
     const _mm = document.getElementById('mashMeterWrap'); if (_mm) _mm.classList.add('hidden');
@@ -3624,7 +3629,11 @@ Diff Lv.${gs.diffLevel || 1} • Loop ${loopNum} • ${Math.floor(gs.progress)}%
   document.getElementById('modalCvsBtn').addEventListener('click', () => { role = 'cvs'; updateRoleUI(); startGame(selectedStage); });
   document.getElementById('modalPrimaryBtn').addEventListener('click', () => {
     const txt = document.getElementById('modalPrimaryBtn').textContent;
-    if (txt.includes('Start Loop')) {
+    if (txt.includes('Play Again')) {
+      selectedStage = 0;
+      save.lastStage = 0;
+      persist();
+    } else if (txt.includes('Loop ')) {
       save.loop = (save.loop || 1) + 1;
       selectedStage = 0;
       persist();
